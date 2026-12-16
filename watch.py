@@ -220,6 +220,8 @@ def main(argv):
             return
         try:
             s = parse(tdx.fetch())
+            if not s["total"]:
+                raise RuntimeError("TDX 有回應，但裡面沒有這個站的資料")
         except Exception as e:
             notify(f"{NAME}監看測試", f"ntfy 推播是通的，但這次 TDX 讀取失敗：{e}", 3)
             raise
