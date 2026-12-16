@@ -79,15 +79,26 @@ class TDX:
     def fetch(self):
         q = urllib.parse.urlencode({"$format": "JSON", "$filter": f"StationID eq '{STATION}'"})
         url = API.format(city=CITY) + "?" + q
-        h = {"Accept-Encoding": "gzip", **self.auth()}
-        try:
-            return json.loads(http(url, headers=h))
-        except urllib.error.HTTPError as e:
-            if e.code == 401:  # token 失效：重拿一次
-                self.token = None
-                h.update(self.auth())
+        waits = [10, 30]  # TDX 偶爾回 502/503，等一下再試，最多試 3 次
+        while True:
+            h = {"Accept-Encoding": "gzip", **self.auth()}
+            try:
                 return json.loads(http(url, headers=h))
-            raise
+            except urllib.error.HTTPError as e:
+                if e.code == 401 and self.token:  # token 失效：清掉重拿
+                    self.token = None
+                    h.update(self.auth())
+                    return json.loads(http(url, headers=h))
+                if e.code not in (429, 500, 502, 503, 504) or not waits:
+                    raise
+                err = e
+            except (urllib.error.URLError, TimeoutError) as e:
+                if not waits:
+                    raise
+                err = e
+            w = waits.pop(0)
+            log(f"TDX 讀取失敗（{err}），{w} 秒後重試")
+            time.sleep(w)
 
 
 def parse(doc, now=None):
@@ -207,7 +218,11 @@ def main(argv):
         if not (tdx.cid and tdx.secret):
             notify(f"{NAME}監看測試", "還沒設定 TDX 金鑰（TDX_CLIENT_ID / TDX_CLIENT_SECRET），ntfy 推播是通的", 3)
             return
-        s = parse(tdx.fetch())
+        try:
+            s = parse(tdx.fetch())
+        except Exception as e:
+            notify(f"{NAME}監看測試", f"ntfy 推播是通的，但這次 TDX 讀取失敗：{e}", 3)
+            raise
         notify(f"{NAME}監看測試", describe(s), 3)
         return
     run()
