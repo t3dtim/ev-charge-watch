@@ -63,7 +63,7 @@ class TDX:
 
     def auth(self):
         if not (self.cid and self.secret):
-            return {}  # 訪客模式（每 IP 每天 20 次，只適合測試）
+            return {}
         if not self.token or time.time() > self.exp:
             body = urllib.parse.urlencode({
                 "grant_type": "client_credentials",
@@ -152,6 +152,9 @@ def window_today(now):
 
 def run():
     tdx = TDX()
+    if not (tdx.cid and tdx.secret):
+        log("沒有設定 TDX_CLIENT_ID / TDX_CLIENT_SECRET，不監看（訪客模式只限瀏覽器）")
+        return
     now = datetime.now(TZ)
     start, end = window_today(now)
     if now >= end:
@@ -199,7 +202,11 @@ def main(argv):
         print(describe(s))
         return
     if argv[:1] == ["--test"]:
-        s = parse(TDX().fetch())
+        tdx = TDX()
+        if not (tdx.cid and tdx.secret):
+            notify(f"{NAME}監看測試", "還沒設定 TDX 金鑰（TDX_CLIENT_ID / TDX_CLIENT_SECRET），ntfy 推播是通的", 3)
+            return
+        s = parse(tdx.fetch())
         notify(f"{NAME}監看測試", describe(s), 3)
         return
     run()
