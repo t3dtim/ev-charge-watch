@@ -1,5 +1,5 @@
 # 台南民生路停車場充電站：早上空樁監看（腳本：watch.py）
-# 一次執行會從台北 07:00 監看到 12:00，每 3 分鐘讀一次 TDX，空樁數有變化才推播。
+# 一次執行會從台北 07:00 監看到 12:00，每 15 分鐘讀一次 TDX，空樁數有變化才推播。
 # GitHub 的 schedule 常延遲或漏跑，所以排了幾個時間當備援；
 # 第一個跑起來後，後面的會排隊，等它 12:00 結束後才啟動並立刻結束。
 # 時間皆為 UTC：台北 = UTC+8（22:47 UTC = 台北 06:47）
@@ -38,5 +38,5 @@ jobs:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           EV_START: "7"
           EV_END: "12"
-          EV_INTERVAL: "180"
+          EV_INTERVAL: "900"
         run: python3 -u watch.py ${{ inputs.test && '--test' || '' }}

@@ -8,7 +8,7 @@
   NTFY_TOPIC                         （可不填）ntfy 主題名稱，預設 DEFAULT_TOPIC
 其他設定（可不填）：
   EV_CITY=Tainan  EV_STATION=92400670-S0001  EV_NAME=民生路停車場
-  EV_START=7  EV_END=12  （台北時間，整點）  EV_INTERVAL=180（秒）
+  EV_START=7  EV_END=12  （台北時間，整點）  EV_INTERVAL=900（秒）
 
 用法：
   python3 watch.py            # 監看到 EV_END 為止
@@ -35,7 +35,7 @@ STATION = os.environ.get("EV_STATION") or "92400670-S0001"
 NAME = os.environ.get("EV_NAME") or "民生路停車場"
 START = int(os.environ.get("EV_START") or 7)
 END = int(os.environ.get("EV_END") or 12)
-INTERVAL = int(os.environ.get("EV_INTERVAL") or 180)
+INTERVAL = int(os.environ.get("EV_INTERVAL") or 900)
 
 # ConnectorStatus（TDX 文件）：1 可使用閒置、2 佔用或充電中、3 異常故障
 FREE, BUSY, BROKEN = 1, 2, 3
