@@ -1,7 +1,7 @@
 # 充電樁空樁監看
 
 監看台南「台灣國際充電站（民生路停車場，民生路二段 392 號）」4 支 J1772 慢充的即時狀態，
-台北時間每天 07:00～12:00、每 15 分鐘讀一次交通部 TDX，空樁數有變化時用 ntfy 推播到手機。
+台北時間每天 07:00～12:00、每 15 分鐘讀一次交通部 TDX，空樁數有變化時用 Bark 推播到 iPhone（ntfy 當備用）。
 
 - workflow：`.github/workflows/ev-charger.yml`
 - 腳本：`watch.py`（只用 Python 標準函式庫）
@@ -17,17 +17,20 @@
 
 ## 設定
 
-1. iPhone 安裝 ntfy App，訂閱主題 `ev-minsheng-970c4b4e88b6bcaf`（寫在 `watch.py` 的 `DEFAULT_TOPIC`）。
-2. Settings → Secrets and variables → Actions → New repository secret，加兩個：
+1. iPhone 安裝 Bark App，打開後複製它給的裝置金鑰（網址 `https://api.day.app/` 後面那一串）。
+2. Settings → Secrets and variables → Actions → New repository secret，加三個：
 
 | 名稱 | 內容 |
 |---|---|
 | `TDX_CLIENT_ID` | TDX 會員中心 → 資料服務 → API 金鑰 的 Client Id |
 | `TDX_CLIENT_SECRET` | 同上的 Client Secret |
+| `BARK_KEY` | Bark 的裝置金鑰（不要寫進程式，repo 是公開的） |
 
 3. Actions → ev-charger → Run workflow（勾著「只讀一次並送測試通知」），手機應收到一則目前狀態。
 
-本 repo 是公開的，知道主題名稱的人都能訂閱到同樣的通知（內容只有空樁狀態）。想換成不公開的主題，可另外加 secret `NTFY_TOPIC`，會優先使用。
+「有空樁了」用 Bark 的時效性通知（timeSensitive），專注模式下也會跳出來。
+
+沒有 `BARK_KEY` 或 Bark 送失敗時，改送到 ntfy 主題 `ev-minsheng-970c4b4e88b6bcaf`（`watch.py` 的 `DEFAULT_TOPIC`，repo 公開，誰都能訂閱）。可另外加 secret `NTFY_TOPIC` 換成別的主題。
 
 ## 額度
 

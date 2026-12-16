@@ -1,11 +1,12 @@
 """台南民生路停車場充電站空樁監看（GitHub Actions 用）
 
-每隔 INTERVAL 秒向交通部 TDX 讀一次各充電槍即時狀態，空樁數有變化時用 ntfy 推播。
+每隔 INTERVAL 秒向交通部 TDX 讀一次各充電槍即時狀態，空樁數有變化時用 Bark 推播到 iPhone（沒設定 Bark 或送失敗時改用 ntfy）。
 只用 Python 標準函式庫。
 
 環境變數（secrets）：
   TDX_CLIENT_ID / TDX_CLIENT_SECRET  TDX 會員中心的 API 金鑰
-  NTFY_TOPIC                         （可不填）ntfy 主題名稱，預設 DEFAULT_TOPIC
+  BARK_KEY                           Bark App 裡的裝置金鑰（推播主要管道）
+  NTFY_TOPIC                         （可不填）備用的 ntfy 主題名稱，預設 DEFAULT_TOPIC
 其他設定（可不填）：
   EV_CITY=Tainan  EV_STATION=92400670-S0001  EV_NAME=民生路停車場
   EV_START=7  EV_END=12  （台北時間，整點）  EV_INTERVAL=900（秒）
@@ -142,18 +143,53 @@ def decide(prev, cur):
     return None
 
 
-def notify(title, msg, prio=3, tags=("electric_plug",)):
+BARK_URL = "https://api.day.app/push"
+BARK_LEVEL = {4: "timeSensitive"}  # 有空樁：可穿透專注模式；其他用一般通知
+
+
+def bark(title, msg, prio):
+    key = os.environ.get("BARK_KEY", "").strip()
+    if not key:
+        return False
+    body = json.dumps({"device_key": key, "title": title, "body": msg,
+                       "level": BARK_LEVEL.get(prio, "active"),
+                       "group": "充電樁", "sound": "minuet" if prio >= 4 else "bell"}).encode()
+    try:
+        r = json.loads(http(BARK_URL, body, {"Content-Type": "application/json; charset=utf-8"}))
+    except Exception as e:
+        log("Bark 推播失敗：", e)
+        return False
+    if r.get("code") != 200:
+        log("Bark 推播失敗：", r)
+        return False
+    return True
+
+
+def ntfy(title, msg, prio, tags):
     topic = os.environ.get("NTFY_TOPIC") or DEFAULT_TOPIC
-    log("通知：", title, "|", msg)
     if not topic:
-        log("（沒有 ntfy 主題，只印出不推播）")
-        return
+        return False
     body = json.dumps({"topic": topic, "title": title, "message": msg,
                        "priority": prio, "tags": list(tags)}).encode()
     try:
         http("https://ntfy.sh/", body, {"Content-Type": "application/json"})
-    except Exception as e:  # 推播失敗不要讓整個監看停掉
-        log("推播失敗：", e)
+        return True
+    except Exception as e:
+        log("ntfy 推播失敗：", e)
+        return False
+
+
+def notify(title, msg, prio=3, tags=("electric_plug",)):
+    """先用 Bark；沒設定或失敗時改用 ntfy。推播失敗不讓監看停掉，回傳用了哪個管道。"""
+    log("通知：", title, "|", msg)
+    if bark(title, msg, prio):
+        log("已用 Bark 送出")
+        return "bark"
+    if ntfy(title, msg, prio, tags):
+        log("已用 ntfy 送出")
+        return "ntfy"
+    log("推播都失敗，只印出")
+    return None
 
 
 def window_today(now):
@@ -216,14 +252,14 @@ def main(argv):
     if argv[:1] == ["--test"]:
         tdx = TDX()
         if not (tdx.cid and tdx.secret):
-            notify(f"{NAME}監看測試", "還沒設定 TDX 金鑰（TDX_CLIENT_ID / TDX_CLIENT_SECRET），ntfy 推播是通的", 3)
+            notify(f"{NAME}監看測試", "還沒設定 TDX 金鑰（TDX_CLIENT_ID / TDX_CLIENT_SECRET），推播是通的", 3)
             return
         try:
             s = parse(tdx.fetch())
             if not s["total"]:
                 raise RuntimeError("TDX 有回應，但裡面沒有這個站的資料")
         except Exception as e:
-            notify(f"{NAME}監看測試", f"ntfy 推播是通的，但這次 TDX 讀取失敗：{e}", 3)
+            notify(f"{NAME}監看測試", f"推播是通的，但這次 TDX 讀取失敗：{e}", 3)
             raise
         notify(f"{NAME}監看測試", describe(s), 3)
         return
