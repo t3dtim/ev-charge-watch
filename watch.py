@@ -5,7 +5,7 @@
 
 環境變數（secrets）：
   TDX_CLIENT_ID / TDX_CLIENT_SECRET  TDX 會員中心的 API 金鑰
-  NTFY_TOPIC                         ntfy 主題名稱（手機 ntfy App 訂閱同一個名稱）
+  NTFY_TOPIC                         （可不填）ntfy 主題名稱，預設 DEFAULT_TOPIC
 其他設定（可不填）：
   EV_CITY=Tainan  EV_STATION=92400670-S0001  EV_NAME=民生路停車場
   EV_START=7  EV_END=12  （台北時間，整點）  EV_INTERVAL=180（秒）
@@ -40,6 +40,7 @@ INTERVAL = int(os.environ.get("EV_INTERVAL") or 180)
 # ConnectorStatus（TDX 文件）：1 可使用閒置、2 佔用或充電中、3 異常故障
 FREE, BUSY, BROKEN = 1, 2, 3
 STALE_MIN = 15  # 資料超過幾分鐘沒更新就在通知裡註明
+DEFAULT_TOPIC = "ev-minsheng-970c4b4e88b6bcaf"  # 手機 ntfy App 訂閱這個名稱
 
 
 def log(*a):
@@ -131,10 +132,10 @@ def decide(prev, cur):
 
 
 def notify(title, msg, prio=3, tags=("electric_plug",)):
-    topic = os.environ.get("NTFY_TOPIC", "")
+    topic = os.environ.get("NTFY_TOPIC") or DEFAULT_TOPIC
     log("通知：", title, "|", msg)
     if not topic:
-        log("（沒有設定 NTFY_TOPIC，只印出不推播）")
+        log("（沒有 ntfy 主題，只印出不推播）")
         return
     body = json.dumps({"topic": topic, "title": title, "message": msg,
                        "priority": prio, "tags": list(tags)}).encode()

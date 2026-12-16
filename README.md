@@ -15,13 +15,19 @@
 | 從有空樁變成 0 支 | 空樁被用走了（低優先） |
 | TDX 連續 3 次讀不到 | 監看讀不到資料（一次） |
 
-## 設定（Settings → Secrets and variables → Actions → New repository secret）
+## 設定
+
+1. iPhone 安裝 ntfy App，訂閱主題 `ev-minsheng-970c4b4e88b6bcaf`（寫在 `watch.py` 的 `DEFAULT_TOPIC`）。
+2. Settings → Secrets and variables → Actions → New repository secret，加兩個：
 
 | 名稱 | 內容 |
 |---|---|
 | `TDX_CLIENT_ID` | TDX 會員中心 → 資料服務 → API 金鑰 的 Client Id |
 | `TDX_CLIENT_SECRET` | 同上的 Client Secret |
-| `NTFY_TOPIC` | 自己取一個不好猜的名稱，手機 ntfy App 訂閱同一個名稱 |
+
+3. Actions → ev-charger → Run workflow（勾著「只讀一次並送測試通知」），手機應收到一則目前狀態。
+
+本 repo 是公開的，知道主題名稱的人都能訂閱到同樣的通知（內容只有空樁狀態）。想換成不公開的主題，可另外加 secret `NTFY_TOPIC`，會優先使用。
 
 ## 額度
 
