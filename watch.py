@@ -204,6 +204,9 @@ def run():
         log("沒有設定 TDX_CLIENT_ID / TDX_CLIENT_SECRET，不監看（訪客模式只限瀏覽器）")
         return
     now = datetime.now(TZ)
+    if now.weekday() >= 5:
+        log("今天是週末，不監看（只在週一到週五）")
+        return
     start, end = window_today(now)
     if now >= end:
         log(f"已過 {END}:00，今天不監看")
